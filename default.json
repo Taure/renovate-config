@@ -1,0 +1,157 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Shared Renovate preset for Taure repos",
+  "extends": [
+    "config:best-practices",
+    ":semanticCommits",
+    ":timezone(Europe/Stockholm)"
+  ],
+  "schedule": [
+    "before 7am on monday"
+  ],
+  "labels": [
+    "dependencies"
+  ],
+  "prHourlyLimit": 4,
+  "prConcurrentLimit": 10,
+  "platformAutomerge": true,
+  "automergeType": "pr",
+  "lockFileMaintenance": {
+    "enabled": false
+  },
+  "vulnerabilityAlerts": {
+    "schedule": [
+      "at any time"
+    ],
+    "prHourlyLimit": 0,
+    "prConcurrentLimit": 0,
+    "labels": [
+      "dependencies",
+      "security"
+    ]
+  },
+  "osvVulnerabilityAlerts": true,
+  "customManagers": [
+    {
+      "description": "OTP pins in workflow inputs otp-version and audit-otp-version (x.y or x.y.z; majors-only values and matrix list items are left alone)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "[ \\t][ \\t](?:audit-)?otp-version:[ \\t]*[\"']?(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)[\"']?[ \\t]*(?:#[^\\n]*)?(?:\\r?\\n|$)"
+      ],
+      "depNameTemplate": "erlang",
+      "packageNameTemplate": "erlang/otp",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^OTP-(?<version>\\S+)$",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(\\.(?<patch>\\d+))?$"
+    },
+    {
+      "description": "OTP pin in the last otp-matrix entry (x.y or x.y.z); earlier entries are intentional older majors",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "otp-matrix:[ \\t]*'\\[(?:[^\\]\\n]*,[ \\t]*)?\"(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)\"[ \\t]*\\]'"
+      ],
+      "depNameTemplate": "erlang",
+      "packageNameTemplate": "erlang/otp",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^OTP-(?<version>\\S+)$",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(\\.(?<patch>\\d+))?$"
+    },
+    {
+      "description": "rebar3 x.y.z pin in workflow input rebar3-version",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "[ \\t][ \\t]rebar3-version:[ \\t]*[\"']?(?<currentValue>\\d+\\.\\d+\\.\\d+)[\"']?[ \\t]*(?:#[^\\n]*)?(?:\\r?\\n|$)"
+      ],
+      "depNameTemplate": "rebar",
+      "packageNameTemplate": "erlang/rebar3",
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Automerge non-major updates once required checks pass",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "Majors are opened for review",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "rebar.config deps: the rebar manager cannot update rebar.lock yet, so CI would build the old locked version. Review by hand",
+      "matchManagers": [
+        "rebar"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Keep bare exact Hex pins bare (hex versioning would rewrite \"1.2.3\" to \"== 1.2.4\")",
+      "matchManagers": [
+        "rebar"
+      ],
+      "matchDatasources": [
+        "hex"
+      ],
+      "matchCurrentValue": "/^\\d+\\.\\d+\\.\\d+$/",
+      "versioning": "semver"
+    },
+    {
+      "description": "GitHub Actions and reusable workflows use the ci: type",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "semanticCommitType": "ci",
+      "semanticCommitScope": null
+    },
+    {
+      "description": "All Taure/erlang-ci refs move together, on exact tags, never digests",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "Taure/erlang-ci"
+      ],
+      "groupName": "erlang-ci",
+      "pinDigests": false
+    },
+    {
+      "description": "OTP pins (.tool-versions, mise, workflow inputs, Dockerfile erlang images) move together",
+      "matchDepNames": [
+        "erlang"
+      ],
+      "groupName": "OTP",
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "deps",
+      "commitMessageExtra": "to {{{newVersion}}}"
+    },
+    {
+      "description": "rebar3 pins (.tool-versions, mise, workflow inputs) move together",
+      "matchDepNames": [
+        "rebar"
+      ],
+      "groupName": "rebar3",
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "deps",
+      "commitMessageExtra": "to {{{newVersion}}}"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+jobs:
+  ci:
+    uses: Taure/erlang-ci/.github/workflows/ci.yml@v2.13.1
+    with:
+      otp-version: '29.2.1'
+      otp-matrix: '["28", "29.2.1"]'
+      audit-otp-version: "29.2.1"
+      rebar3-version: '3.28.0'
+  minor:
+    with:
+      otp-matrix: '["29.0"]'
+      otp-version: 29.2 # OTP minor releases are tagged x.y
+      audit-otp-version: 29.2
+  untouched:
+    with:
+      otp-version: '28'
+      otp-version: ${{ inputs.otp-version }}
+      otp-version: '29.2.1.1'
+      otp-matrix: '["28", "29"]'
+      rebar3-version: '3.24'
+      rebar3-version: ${{ inputs.rebar3-version }}
+    strategy:
+      matrix:
+        include:
+          - otp-version: '26.0'
+          - otp-version: '25.2'
